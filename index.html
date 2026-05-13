@@ -1,0 +1,2538 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>饮品配方记录器</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f7f9;
+      --panel: #ffffff;
+      --panel-soft: #eef6f3;
+      --text: #1d2529;
+      --muted: #66737a;
+      --line: #d8dee2;
+      --line-strong: #b9c3c9;
+      --brand: #0f766e;
+      --brand-dark: #0b5d57;
+      --danger: #b42318;
+      --danger-soft: #fff1f0;
+      --ok: #207448;
+      --warn: #9a6700;
+      --radius: 8px;
+      --shadow: 0 10px 30px rgba(35, 48, 58, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .app {
+      width: min(1180px, 100%);
+      margin: 0 auto;
+      padding: 18px 14px 28px;
+    }
+
+    header {
+      display: grid;
+      gap: 12px;
+      padding: 4px 0 16px;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.15;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .stats {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stat {
+      min-width: 88px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+      text-align: center;
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 20px;
+      line-height: 1.1;
+    }
+
+    .stat span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .layout {
+      display: grid;
+      gap: 14px;
+    }
+
+    .panel,
+    .record-card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+      box-shadow: var(--shadow);
+    }
+
+    .panel {
+      padding: 14px;
+    }
+
+    .panel-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 17px;
+      line-height: 1.25;
+    }
+
+    .form-grid,
+    .filters {
+      display: grid;
+      gap: 10px;
+    }
+
+    .field {
+      display: grid;
+      gap: 5px;
+    }
+
+    label {
+      color: #334148;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      min-height: 42px;
+      padding: 9px 10px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+      background: #fff;
+      color: var(--text);
+      outline: none;
+    }
+
+    textarea {
+      min-height: 104px;
+      resize: vertical;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .btn {
+      min-height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      max-width: 100%;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+      background: #fff;
+      color: var(--text);
+      padding: 8px 12px;
+      font-weight: 700;
+      text-decoration: none;
+      text-align: center;
+      white-space: normal;
+    }
+
+    .btn.primary {
+      border-color: var(--brand);
+      background: var(--brand);
+      color: #fff;
+    }
+
+    .btn.primary:hover {
+      background: var(--brand-dark);
+    }
+
+    .btn.danger {
+      border-color: #f2b8b5;
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .btn.ghost {
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .btn.small {
+      min-height: 34px;
+      padding: 6px 9px;
+      font-size: 13px;
+    }
+
+    .quick-note {
+      margin: 0 0 12px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      min-height: 32px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: #f8fafb;
+      padding: 5px 9px;
+      color: #334148;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .ingredient-editor {
+      display: grid;
+      gap: 10px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #f8fafb;
+    }
+
+    .ingredient-toolbar {
+      display: grid;
+      gap: 8px;
+    }
+
+    .ingredient-toolbar span {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .ingredient-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .ingredient-row {
+      display: grid;
+      gap: 7px;
+      padding: 9px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+    }
+
+    .ingredient-row input,
+    .ingredient-row select {
+      min-height: 38px;
+      padding: 7px 8px;
+    }
+
+    .ingredient-row label {
+      display: grid;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .ingredient-row label span {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .ingredient-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: end;
+    }
+
+    .unit-custom {
+      margin-top: 6px;
+    }
+
+    .toolbar {
+      display: grid;
+      gap: 10px;
+    }
+
+    .file-import {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .file-import input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .records {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .record-card {
+      padding: 12px;
+    }
+
+    .record-card.final-card {
+      border-color: #9bd7b0;
+      background: #f0fbf4;
+    }
+
+    .record-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .record-title {
+      display: grid;
+      gap: 4px;
+    }
+
+    .drink-name {
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .tags {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin: 8px 0 10px;
+    }
+
+    .tag {
+      border-radius: 999px;
+      background: var(--panel-soft);
+      color: #16433e;
+      padding: 3px 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .tag.ok {
+      background: #e8f5ed;
+      color: var(--ok);
+    }
+
+    .tag.warn {
+      background: #fff4dc;
+      color: var(--warn);
+    }
+
+    .record-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      padding: 10px;
+      border-radius: var(--radius);
+      background: #f8fafb;
+    }
+
+    .kv {
+      min-width: 0;
+    }
+
+    .kv span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .kv strong {
+      display: block;
+      overflow-wrap: anywhere;
+      font-size: 14px;
+    }
+
+    .note {
+      margin: 10px 0 0;
+      color: #334148;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .empty {
+      display: grid;
+      place-items: center;
+      min-height: 160px;
+      border: 1px dashed var(--line-strong);
+      border-radius: var(--radius);
+      background: #fff;
+      color: var(--muted);
+      text-align: center;
+      padding: 18px;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(15, 24, 29, 0.58);
+      z-index: 20;
+    }
+
+    .modal.show {
+      display: flex;
+    }
+
+    .modal-panel {
+      width: min(820px, 100%);
+      max-height: calc(100vh - 36px);
+      overflow: auto;
+      border-radius: var(--radius);
+      background: var(--panel);
+      box-shadow: 0 20px 60px rgba(15, 24, 29, 0.26);
+      padding: 14px;
+    }
+
+    .sop-card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+      padding: 22px;
+    }
+
+    .sop-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 2px solid var(--text);
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+
+    .sop-title {
+      margin: 0;
+      font-size: 28px;
+      line-height: 1.15;
+    }
+
+    .sop-subtitle {
+      color: var(--muted);
+      margin-top: 5px;
+    }
+
+    .sop-badge {
+      align-self: flex-start;
+      border-radius: 999px;
+      padding: 5px 10px;
+      background: #e8f5ed;
+      color: var(--ok);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .sop-section {
+      margin-top: 14px;
+    }
+
+    .sop-section h3 {
+      margin: 0 0 8px;
+      font-size: 15px;
+    }
+
+    .sop-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 14px;
+    }
+
+    .sop-table th,
+    .sop-table td {
+      border: 1px solid var(--line);
+      padding: 8px;
+      text-align: left;
+      vertical-align: top;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    .sop-table th {
+      background: #f8fafb;
+      color: #334148;
+    }
+
+    .sop-note {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 10px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      background: #fff;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      width: min(420px, calc(100% - 28px));
+      border-radius: var(--radius);
+      background: #162024;
+      color: #fff;
+      padding: 10px 12px;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 30;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, -4px);
+    }
+
+    @media (min-width: 720px) {
+      .app {
+        padding: 28px 22px 36px;
+      }
+
+      h1 {
+        font-size: 30px;
+      }
+
+      .layout {
+        grid-template-columns: minmax(360px, 455px) minmax(0, 1fr);
+        align-items: start;
+      }
+
+      .form-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .field.wide,
+      .actions {
+        grid-column: 1 / -1;
+      }
+
+      .ingredient-row {
+        grid-template-columns: 1.2fr 0.8fr 0.95fr 1.2fr auto;
+        align-items: start;
+      }
+
+      .toolbar {
+        grid-template-columns: 1.35fr 0.85fr 0.85fr 0.75fr 0.95fr 1fr;
+        align-items: end;
+      }
+
+      .filters {
+        display: contents;
+      }
+
+      .records {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 520px) {
+      body {
+        font-size: 16px;
+      }
+
+      .app {
+        padding: 14px 10px 24px;
+      }
+
+      .title-row {
+        align-items: flex-start;
+      }
+
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+      }
+
+      .stat {
+        min-width: 0;
+      }
+
+      input,
+      select,
+      textarea {
+        min-height: 48px;
+        padding: 11px 12px;
+      }
+
+      .btn {
+        min-height: 48px;
+        padding: 11px 14px;
+      }
+
+      .actions {
+        width: 100%;
+      }
+
+      .actions .btn {
+        flex: 1 1 calc(50% - 8px);
+        min-width: 0;
+      }
+
+      .btn.primary {
+        flex-basis: 100%;
+        font-size: 17px;
+      }
+
+      .record-head,
+      .sop-header {
+        display: grid;
+      }
+
+      .record-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .modal {
+        padding: 8px;
+        align-items: flex-start;
+      }
+
+      .modal-panel {
+        max-height: calc(100vh - 16px);
+        width: 100%;
+        padding: 10px;
+      }
+
+      .modal-panel > .actions {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        margin: -10px -10px 10px;
+        padding: 10px;
+        background: var(--panel);
+        border-bottom: 1px solid var(--line);
+      }
+
+      .sop-card {
+        padding: 14px;
+        overflow-x: hidden;
+      }
+
+      .sop-title {
+        font-size: 23px;
+      }
+
+      .sop-subtitle {
+        font-size: 14px;
+      }
+
+      .sop-badge {
+        justify-self: start;
+      }
+
+      .sop-table {
+        font-size: 13px;
+      }
+
+      .sop-table th,
+      .sop-table td {
+        padding: 7px 6px;
+      }
+
+      .toast {
+        bottom: 10px;
+      }
+    }
+
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+
+      #sopCard,
+      #sopCard * {
+        visibility: visible;
+      }
+
+      #sopCard {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        border: 0;
+      }
+
+      .modal,
+      .modal-panel {
+        display: block;
+        position: static;
+        padding: 0;
+        background: #fff;
+        box-shadow: none;
+        max-height: none;
+        overflow: visible;
+      }
+
+      .modal-panel > .actions {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div class="title-row">
+        <div>
+          <h1>饮品配方记录器</h1>
+          <p class="subtitle">本地保存饮品配方、复刻参数和可打印 SOP，适合门店日常打样。</p>
+        </div>
+        <div class="stats" aria-label="记录统计">
+          <div class="stat">
+            <strong id="totalCount">0</strong>
+            <span>总记录</span>
+          </div>
+          <div class="stat">
+            <strong id="shownCount">0</strong>
+            <span>当前显示</span>
+          </div>
+          <div class="stat">
+            <strong id="backupTime">未备份</strong>
+            <span>上次备份</span>
+          </div>
+          <div class="stat">
+            <strong id="saveState">已自动保存</strong>
+            <span>保存状态</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <section class="layout">
+      <form class="panel" id="recipeForm">
+        <div class="panel-title">
+          <h2 id="formTitle">快速记录配方</h2>
+          <button class="btn ghost small" type="button" id="cancelEditBtn" hidden>取消编辑</button>
+        </div>
+        <p class="quick-note">先用模板填入基础比例，再改成自己的实际参数。数据只保存在当前浏览器。</p>
+
+        <div class="field wide">
+          <label>常用参数一键复用</label>
+          <div class="chips">
+            <button class="chip" type="button" data-template="milkTea500">500ml 奶茶基础模板</button>
+            <button class="chip" type="button" data-template="fruitTea700">700ml 果茶基础模板</button>
+            <button class="chip" type="button" data-template="coffee500">500ml 咖啡基础模板</button>
+            <button class="chip" type="button" data-template="mangoPomelo">杨枝甘露模板</button>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="date">日期</label>
+            <input id="date" name="date" type="date" required>
+          </div>
+
+          <div class="field">
+            <label for="drinkName">饮品名称</label>
+            <input id="drinkName" name="drinkName" placeholder="例如 茉莉奶绿、杨枝甘露" required>
+          </div>
+
+          <div class="field">
+            <label for="cupSize">杯型</label>
+            <select id="cupSize" name="cupSize" required>
+              <option value="">请选择杯型</option>
+              <option value="350ml">350ml</option>
+              <option value="500ml">500ml</option>
+              <option value="700ml">700ml</option>
+              <option value="1000ml">1000ml</option>
+              <option value="custom">自定义</option>
+            </select>
+            <input id="cupSizeCustom" name="cupSizeCustom" placeholder="例如 650ml" hidden>
+          </div>
+
+          <div class="field">
+            <label for="category">饮品分类</label>
+            <select id="category" name="category" required>
+              <option value="">请选择分类</option>
+            </select>
+            <input id="categoryCustom" name="categoryCustom" placeholder="例如 特调饮品" hidden>
+          </div>
+
+          <div class="field wide">
+            <label>材料清单</label>
+            <div class="ingredient-editor">
+              <div class="ingredient-toolbar">
+                <span>快捷添加常用材料</span>
+                <div class="chips" id="commonIngredientChips"></div>
+              </div>
+              <div class="ingredient-list" id="ingredientRows"></div>
+              <button class="btn small" type="button" id="addIngredientBtn" data-action="add-material">添加一行材料</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="method">操作方式</label>
+            <select id="method" name="method">
+              <option value="">请选择操作方式</option>
+              <option>雪克</option>
+              <option>搅拌</option>
+              <option>打冰沙</option>
+              <option>分层</option>
+              <option>直接出杯</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="rating">出品评分</label>
+            <select id="rating" name="rating">
+              <option value="5">5 星</option>
+              <option value="4">4 星</option>
+              <option value="3">3 星</option>
+              <option value="2">2 星</option>
+              <option value="1">1 星</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="reuseStatus">是否推荐复用</label>
+            <select id="reuseStatus" name="reuseStatus">
+              <option>推荐</option>
+              <option>不推荐</option>
+              <option>待测试</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="failureReason">失败原因</label>
+            <select id="failureReason" name="failureReason">
+              <option value="">未设置</option>
+              <option>太甜</option>
+              <option>太淡</option>
+              <option>茶涩</option>
+              <option>奶味不足</option>
+              <option>果味不足</option>
+              <option>分层失败</option>
+              <option>成本高</option>
+              <option>其他</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="cost">单杯成本</label>
+            <input id="cost" name="cost" type="number" min="0" step="0.01" placeholder="例如 4.80">
+          </div>
+
+          <div class="field">
+            <label for="price">建议售价</label>
+            <input id="price" name="price" type="number" min="0" step="0.01" placeholder="例如 16">
+          </div>
+
+          <div class="field wide">
+            <label for="steps">操作步骤</label>
+            <textarea id="steps" name="steps" placeholder="例如：1. 杯中加入小料；2. 雪克杯加入茶汤、奶基底、糖浆和冰块；3. 雪克 10 秒后出杯。"></textarea>
+          </div>
+
+          <div class="field wide">
+            <label for="notes">备注</label>
+            <textarea id="notes" name="notes" placeholder="记录出品标准、口感反馈、注意事项或下次调整方向。"></textarea>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn primary" type="submit" id="submitBtn">保存记录</button>
+          <button class="btn" type="button" id="resetBtn">清空表单</button>
+        </div>
+      </form>
+
+      <section class="panel">
+        <div class="panel-title">
+          <h2>记录列表</h2>
+          <div class="actions">
+            <button class="btn small" type="button" id="exportJsonBtn">导出 JSON 备份</button>
+            <label class="btn small file-import">
+              导入 JSON 恢复
+              <input id="importJsonInput" type="file" accept=".json,application/json">
+            </label>
+            <button class="btn small" type="button" id="exportCsvBtn">导出 CSV</button>
+          </div>
+        </div>
+
+        <div class="toolbar" aria-label="搜索和筛选">
+          <div class="field">
+            <label for="search">按饮品名称搜索</label>
+            <input id="search" type="search" placeholder="输入饮品名称">
+          </div>
+
+          <div class="filters">
+            <div class="field">
+              <label for="filterCategory">分类</label>
+              <select id="filterCategory">
+                <option value="">全部分类</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="filterCupSize">杯型</label>
+              <select id="filterCupSize">
+                <option value="">全部杯型</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="filterRating">评分</label>
+              <select id="filterRating">
+                <option value="">全部评分</option>
+                <option value="5">5 星</option>
+                <option value="4">4 星</option>
+                <option value="3">3 星</option>
+                <option value="2">2 星</option>
+                <option value="1">1 星</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="filterReuse">复用</label>
+              <select id="filterReuse">
+                <option value="">全部状态</option>
+                <option>推荐</option>
+                <option>不推荐</option>
+                <option>待测试</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="filterFailureReason">失败原因</label>
+              <select id="filterFailureReason">
+                <option value="">全部原因</option>
+                <option>太甜</option>
+                <option>太淡</option>
+                <option>茶涩</option>
+                <option>奶味不足</option>
+                <option>果味不足</option>
+                <option>分层失败</option>
+                <option>成本高</option>
+                <option>其他</option>
+                <option value="unset">未设置</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn small" type="button" id="clearFiltersBtn">清除筛选</button>
+          <button class="btn danger small" type="button" id="deleteAllBtn">删除全部</button>
+        </div>
+
+        <div class="records" id="records"></div>
+        <div class="empty" id="emptyState" hidden>还没有匹配的饮品记录。先保存一条配方，之后就能在这里快速复刻。</div>
+      </section>
+    </section>
+  </main>
+
+  <div class="modal" id="sopModal" aria-hidden="true">
+    <div class="modal-panel">
+      <div class="actions">
+        <button class="btn primary" type="button" id="copySopBtn">复制 SOP 文本</button>
+        <button class="btn" type="button" id="saveSopImageBtn">保存为图片</button>
+        <button class="btn" type="button" id="printSopBtn">打印 / 导出 PDF</button>
+        <button class="btn ghost" type="button" id="closeSopBtn">关闭</button>
+      </div>
+      <div class="sop-card" id="sopCard"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const STORAGE_KEY = "drink_recipe_records_v2";
+    const BACKUP_TIME_KEY = "drink_recipe_backup_time_v2";
+    const BACKUP_VERSION = 2;
+    const CATEGORY_OPTIONS = ["奶茶", "果茶", "柠檬茶", "咖啡", "冰沙", "养生饮", "其他"];
+    const UNIT_OPTIONS = ["ml", "g", "个", "片", "颗", "泵", "勺", "份", "满杯", "半杯", "少量", "适量", "自定义"];
+    const COMMON_INGREDIENTS = ["茶汤", "果糖", "白砂糖", "柠檬", "香水柠檬", "冰块", "热水 / 冷水", "珍珠", "椰果", "果酱 / 果泥", "牛奶", "椰奶"];
+    const SCALABLE_UNITS = ["ml", "g"];
+    const CSV_HEADERS = [
+      "日期",
+      "饮品名称",
+      "杯型",
+      "饮品分类",
+      "材料清单",
+      "操作方式",
+      "操作步骤",
+      "出品评分",
+      "是否推荐复用",
+      "失败原因",
+      "备注",
+      "单杯成本",
+      "建议售价",
+      "毛利估算",
+      "是否最终版"
+    ];
+    const TEMPLATES = {
+      milkTea500: {
+        drinkName: "500ml 奶茶基础模板",
+        cupSize: "500ml",
+        category: "奶茶",
+        ingredients: [
+          { name: "锡兰红茶", amount: "180", unit: "ml", note: "茶汤" },
+          { name: "牛奶 / 厚乳", amount: "170", unit: "ml", note: "奶基底" },
+          { name: "果糖", amount: "25", unit: "ml", note: "甜度" },
+          { name: "珍珠", amount: "50", unit: "g", note: "小料" },
+          { name: "冰块", amount: "120", unit: "g", note: "雪克" }
+        ],
+        method: "雪克",
+        steps: "1. 出品杯加入小料。\n2. 雪克杯加入茶汤、奶基底、糖浆和冰块。\n3. 雪克 10 秒后倒入出品杯。\n4. 补齐杯量并封口。",
+        notes: "标准：茶香明显，奶感顺滑，甜度不过口。",
+        cost: "4.80",
+        price: "16"
+      },
+      fruitTea700: {
+        drinkName: "700ml 果茶基础模板",
+        cupSize: "700ml",
+        category: "果茶",
+        ingredients: [
+          { name: "茉莉绿茶", amount: "260", unit: "ml", note: "茶汤" },
+          { name: "果糖", amount: "35", unit: "ml", note: "甜度" },
+          { name: "水果果酱 / 果泥", amount: "80", unit: "g", note: "风味" },
+          { name: "椰果", amount: "40", unit: "g", note: "小料" },
+          { name: "冰块", amount: "180", unit: "g", note: "雪克" },
+          { name: "冷水", amount: "80", unit: "ml", note: "补足杯量" }
+        ],
+        method: "雪克",
+        steps: "1. 出品杯加入小料和果酱。\n2. 雪克杯加入茶汤、糖浆、冰块和冷水。\n3. 雪克 8-10 秒。\n4. 倒入出品杯，搅匀后出杯。",
+        notes: "标准：果味清晰，茶底不涩，入口清爽。",
+        cost: "5.60",
+        price: "18"
+      },
+      coffee500: {
+        drinkName: "500ml 咖啡基础模板",
+        cupSize: "500ml",
+        category: "咖啡",
+        ingredients: [
+          { name: "浓缩咖啡", amount: "60", unit: "ml", note: "咖啡基底" },
+          { name: "牛奶", amount: "260", unit: "ml", note: "奶基底" },
+          { name: "糖浆", amount: "15", unit: "ml", note: "甜度" },
+          { name: "冰块", amount: "140", unit: "g", note: "出杯冰量" }
+        ],
+        method: "直接出杯",
+        steps: "1. 杯中加入冰块和糖浆。\n2. 加入牛奶。\n3. 萃取浓缩后倒入杯中。\n4. 轻搅 2 圈后出杯。",
+        notes: "标准：咖啡香明显，奶咖平衡，冰量不顶盖。",
+        cost: "5.20",
+        price: "18"
+      },
+      mangoPomelo: {
+        drinkName: "杨枝甘露",
+        cupSize: "500ml",
+        category: "冰沙",
+        ingredients: [
+          { name: "椰乳", amount: "140", unit: "ml", note: "奶基底" },
+          { name: "果糖", amount: "20", unit: "ml", note: "甜度" },
+          { name: "芒果泥", amount: "120", unit: "g", note: "风味" },
+          { name: "西米 / 西柚粒", amount: "60", unit: "g", note: "小料" },
+          { name: "冰块", amount: "180", unit: "g", note: "打冰沙" },
+          { name: "冷水", amount: "40", unit: "ml", note: "调节稠度" }
+        ],
+        method: "打冰沙",
+        steps: "1. 出品杯加入西米和西柚粒。\n2. 冰沙机加入芒果泥、椰乳、果糖、冰块和少量水。\n3. 打至顺滑后倒入出品杯。\n4. 表面补少量芒果粒或西柚粒。",
+        notes: "标准：芒果香浓，椰乳感柔和，冰沙细腻无大冰渣。",
+        cost: "7.80",
+        price: "22"
+      }
+    };
+
+    const form = document.querySelector("#recipeForm");
+    const recordsEl = document.querySelector("#records");
+    const emptyState = document.querySelector("#emptyState");
+    const totalCount = document.querySelector("#totalCount");
+    const shownCount = document.querySelector("#shownCount");
+    const backupTime = document.querySelector("#backupTime");
+    const saveState = document.querySelector("#saveState");
+    const formTitle = document.querySelector("#formTitle");
+    const submitBtn = document.querySelector("#submitBtn");
+    const cancelEditBtn = document.querySelector("#cancelEditBtn");
+    const resetBtn = document.querySelector("#resetBtn");
+    const cupSizeSelect = document.querySelector("#cupSize");
+    const cupSizeCustom = document.querySelector("#cupSizeCustom");
+    const categorySelect = document.querySelector("#category");
+    const categoryCustom = document.querySelector("#categoryCustom");
+    const ingredientRowsEl = document.querySelector("#ingredientRows");
+    const commonIngredientChips = document.querySelector("#commonIngredientChips");
+    const searchInput = document.querySelector("#search");
+    const filterCategory = document.querySelector("#filterCategory");
+    const filterCupSize = document.querySelector("#filterCupSize");
+    const filterRating = document.querySelector("#filterRating");
+    const filterReuse = document.querySelector("#filterReuse");
+    const filterFailureReason = document.querySelector("#filterFailureReason");
+    const clearFiltersBtn = document.querySelector("#clearFiltersBtn");
+    const deleteAllBtn = document.querySelector("#deleteAllBtn");
+    const exportJsonBtn = document.querySelector("#exportJsonBtn");
+    const importJsonInput = document.querySelector("#importJsonInput");
+    const exportCsvBtn = document.querySelector("#exportCsvBtn");
+    const sopModal = document.querySelector("#sopModal");
+    const sopCard = document.querySelector("#sopCard");
+    const copySopBtn = document.querySelector("#copySopBtn");
+    const saveSopImageBtn = document.querySelector("#saveSopImageBtn");
+    const printSopBtn = document.querySelector("#printSopBtn");
+    const closeSopBtn = document.querySelector("#closeSopBtn");
+    const toast = document.querySelector("#toast");
+
+    let records = loadRecords();
+    let editingId = null;
+    let currentSopRecord = null;
+    let toastTimer = null;
+
+    init();
+
+    function init() {
+      document.querySelector("#date").value = today();
+      renderCategoryOptions();
+      renderCommonIngredientChips();
+      renderIngredientRows([]);
+      render();
+      form.addEventListener("submit", handleSubmit);
+      resetBtn.addEventListener("click", resetForm);
+      cancelEditBtn.addEventListener("click", resetForm);
+      cupSizeSelect.addEventListener("change", handleCupSizeChange);
+      categorySelect.addEventListener("change", handleCategoryChange);
+      form.addEventListener("click", handleFormClick);
+      ingredientRowsEl.addEventListener("click", handleIngredientRowAction);
+      ingredientRowsEl.addEventListener("change", handleIngredientRowChange);
+      commonIngredientChips.addEventListener("click", handleCommonIngredientClick);
+      document.querySelectorAll("[data-template]").forEach((button) => {
+        button.addEventListener("click", () => applyTemplate(button.dataset.template));
+      });
+      [searchInput, filterCategory, filterCupSize, filterRating, filterReuse, filterFailureReason].forEach((control) => {
+        control.addEventListener("input", render);
+        control.addEventListener("change", render);
+      });
+      clearFiltersBtn.addEventListener("click", clearFilters);
+      deleteAllBtn.addEventListener("click", deleteAllRecords);
+      exportJsonBtn.addEventListener("click", exportJsonBackup);
+      importJsonInput.addEventListener("change", importJsonBackup);
+      exportCsvBtn.addEventListener("click", exportCsv);
+      copySopBtn.addEventListener("click", copySopText);
+      saveSopImageBtn.addEventListener("click", saveSopImage);
+      printSopBtn.addEventListener("click", () => window.print());
+      closeSopBtn.addEventListener("click", closeSopCard);
+    }
+
+    function loadRecords() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        return Array.isArray(saved) ? saved.map(normalizeRecord) : [];
+      } catch (error) {
+        return [];
+      }
+    }
+
+    function saveRecords(nextRecords = records) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(nextRecords.map(normalizeRecord)));
+        records = nextRecords.map(normalizeRecord);
+        setSaveState("已自动保存");
+        return true;
+      } catch (error) {
+        showToast("保存失败：浏览器存储空间可能已满，请先导出备份或删除部分记录。");
+        setSaveState("保存失败");
+        return false;
+      }
+    }
+
+    function handleSubmit(event) {
+      event.preventDefault();
+      const data = getFormData();
+      if (!data.date || !data.drinkName || !data.cupSize || !data.category) {
+        showToast("请填写日期、饮品名称、杯型和饮品分类。");
+        return;
+      }
+
+      if (editingId) {
+        const nextRecords = records.map((record) => {
+          return record.id === editingId
+            ? { ...record, ...data, id: record.id, createdAt: record.createdAt, finalVersion: record.finalVersion }
+            : record;
+        });
+        if (!saveRecords(nextRecords)) return;
+        showToast("配方已更新并自动保存。");
+      } else {
+        const nextRecords = [{ id: createId(), createdAt: new Date().toISOString(), ...data }, ...records];
+        if (!saveRecords(nextRecords)) return;
+        showToast("配方已新增并自动保存。");
+      }
+
+      resetForm();
+      render();
+    }
+
+    function getFormData() {
+      const formData = new FormData(form);
+      const cupSize = getCupSizeValue();
+      const category = getCategoryValue();
+      return {
+        date: valueOf(formData, "date"),
+        drinkName: valueOf(formData, "drinkName"),
+        cupSize,
+        cupSizeCustom: cupSizeSelect.value === "custom" ? valueOf(formData, "cupSizeCustom") : "",
+        category,
+        categoryCustom: categorySelect.value === "custom" ? valueOf(formData, "categoryCustom") : "",
+        ingredients: readIngredientRows(),
+        method: valueOf(formData, "method"),
+        steps: valueOf(formData, "steps"),
+        rating: valueOf(formData, "rating") || "5",
+        reuseStatus: valueOf(formData, "reuseStatus") || "推荐",
+        failureReason: valueOf(formData, "failureReason"),
+        notes: valueOf(formData, "notes"),
+        cost: valueOf(formData, "cost"),
+        price: valueOf(formData, "price"),
+        finalVersion: false
+      };
+    }
+
+    function valueOf(formData, key) {
+      return String(formData.get(key) || "").trim();
+    }
+
+    function renderCategoryOptions() {
+      categorySelect.innerHTML = `<option value="">请选择分类</option>` +
+        CATEGORY_OPTIONS.map((category) => `<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`).join("") +
+        `<option value="custom">自定义</option>`;
+    }
+
+    function renderCommonIngredientChips() {
+      commonIngredientChips.innerHTML = COMMON_INGREDIENTS
+        .map((name) => `<button class="chip" type="button" data-common-ingredient="${escapeHtml(name)}">${escapeHtml(name)}</button>`)
+        .join("");
+    }
+
+    function renderIngredientRows(ingredients) {
+      const rows = Array.isArray(ingredients) ? ingredients.map(normalizeIngredient) : [];
+      const visibleRows = rows.length ? rows : [emptyIngredient()];
+      ingredientRowsEl.innerHTML = visibleRows.map(ingredientRowTemplate).join("");
+      refreshIngredientRowButtons();
+    }
+
+    function handleFormClick(event) {
+      const button = event.target.closest('[data-action="add-material"]');
+      if (!button || !form.contains(button)) return;
+      event.preventDefault();
+      addIngredientRow();
+    }
+
+    function ingredientRowTemplate(ingredient, index) {
+      const row = normalizeIngredient(ingredient);
+      const isCustom = row.unit === "自定义";
+      return `
+        <div class="ingredient-row" data-index="${index}">
+          <label>
+            <span>材料名称</span>
+            <input data-ingredient-field="name" value="${escapeHtml(row.name)}" placeholder="例如 香水柠檬">
+          </label>
+          <label>
+            <span>用量</span>
+            <input data-ingredient-field="amount" value="${escapeHtml(row.amount)}" placeholder="例如 1、满杯、适量">
+          </label>
+          <label>
+            <span>单位</span>
+            <select data-ingredient-field="unit">
+              ${UNIT_OPTIONS.map((unit) => `<option value="${escapeHtml(unit)}" ${row.unit === unit ? "selected" : ""}>${escapeHtml(unit)}</option>`).join("")}
+            </select>
+            <input class="unit-custom" data-ingredient-field="unitCustom" value="${escapeHtml(row.unitCustom)}" placeholder="自定义单位" ${isCustom ? "" : "hidden"}>
+          </label>
+          <label>
+            <span>备注</span>
+            <input data-ingredient-field="note" value="${escapeHtml(row.note)}" placeholder="例如 茶汤、甜度、切片后捶打">
+          </label>
+          <div class="ingredient-actions">
+            <button class="btn small" type="button" data-ingredient-action="up">上移</button>
+            <button class="btn small" type="button" data-ingredient-action="down">下移</button>
+            <button class="btn danger small" type="button" data-ingredient-action="delete">删除</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function handleIngredientRowAction(event) {
+      const button = event.target.closest("[data-ingredient-action]");
+      if (!button) return;
+      const row = button.closest(".ingredient-row");
+      const index = Number(row?.dataset.index);
+      const rows = readIngredientRows({ keepEmpty: true });
+      if (!Number.isInteger(index)) return;
+
+      if (button.dataset.ingredientAction === "delete") {
+        rows.splice(index, 1);
+      } else if (button.dataset.ingredientAction === "up" && index > 0) {
+        [rows[index - 1], rows[index]] = [rows[index], rows[index - 1]];
+      } else if (button.dataset.ingredientAction === "down" && index < rows.length - 1) {
+        [rows[index + 1], rows[index]] = [rows[index], rows[index + 1]];
+      }
+      renderIngredientRows(rows);
+    }
+
+    function handleIngredientRowChange(event) {
+      if (event.target.matches('[data-ingredient-field="unit"]')) {
+        const row = event.target.closest(".ingredient-row");
+        const customInput = row.querySelector('[data-ingredient-field="unitCustom"]');
+        const isCustom = event.target.value === "自定义";
+        customInput.hidden = !isCustom;
+        if (!isCustom) customInput.value = "";
+      }
+    }
+
+    function handleCommonIngredientClick(event) {
+      const button = event.target.closest("[data-common-ingredient]");
+      if (!button) return;
+      addIngredientRow(commonIngredientPreset(button.dataset.commonIngredient));
+    }
+
+    function addIngredientRow(prefill = {}) {
+      let rows = readIngredientRows({ keepEmpty: true });
+      const nextRow = normalizeIngredient(prefill);
+      if (rows.length === 1 && !hasIngredientContent(rows[0]) && hasIngredientContent(nextRow)) {
+        rows = [nextRow];
+      } else {
+        rows.push(nextRow);
+      }
+      renderIngredientRows(rows);
+    }
+
+    function readIngredientRows(options = {}) {
+      const rows = [...ingredientRowsEl.querySelectorAll(".ingredient-row")].map((row) => {
+        const get = (field) => row.querySelector(`[data-ingredient-field="${field}"]`)?.value.trim() || "";
+        return normalizeIngredient({
+          name: get("name"),
+          amount: get("amount"),
+          unit: get("unit"),
+          unitCustom: get("unitCustom"),
+          note: get("note")
+        });
+      });
+      return options.keepEmpty ? rows : rows.filter(hasIngredientContent);
+    }
+
+    function commonIngredientPreset(name) {
+      const unitMap = {
+        茶汤: "ml",
+        果糖: "ml",
+        白砂糖: "g",
+        柠檬: "个",
+        香水柠檬: "个",
+        冰块: "自定义",
+        "热水 / 冷水": "ml",
+        珍珠: "g",
+        椰果: "g",
+        "果酱 / 果泥": "g",
+        牛奶: "ml",
+        椰奶: "ml"
+      };
+      return {
+        name,
+        amount: name === "冰块" ? "满杯" : "",
+        unit: unitMap[name] || "ml",
+        unitCustom: "",
+        note: name === "冰块" ? "冰量" : ""
+      };
+    }
+
+    function resetForm() {
+      form.reset();
+      document.querySelector("#date").value = today();
+      document.querySelector("#rating").value = "5";
+      document.querySelector("#reuseStatus").value = "推荐";
+      editingId = null;
+      formTitle.textContent = "快速记录配方";
+      submitBtn.textContent = "保存记录";
+      cancelEditBtn.hidden = true;
+      handleCupSizeChange();
+      handleCategoryChange();
+      renderIngredientRows([]);
+    }
+
+    function editRecord(id) {
+      const record = records.find((item) => item.id === id);
+      if (!record) return;
+      editingId = id;
+      Object.entries(record).forEach(([key, value]) => {
+        if (key === "ingredients") return;
+        const field = form.elements[key];
+        if (field) field.value = value || "";
+      });
+      setCupSizeValue(record.cupSize || "");
+      setCategoryValue(record.category || "");
+      renderIngredientRows(getRecipeIngredients(record));
+      formTitle.textContent = "编辑饮品配方";
+      submitBtn.textContent = "更新记录";
+      cancelEditBtn.hidden = false;
+      form.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function applyTemplate(templateKey) {
+      const template = TEMPLATES[templateKey];
+      if (!template) return;
+      resetForm();
+      Object.entries(template).forEach(([key, value]) => {
+        if (key === "ingredients") return;
+        const field = form.elements[key];
+        if (field) field.value = value;
+      });
+      setCupSizeValue(template.cupSize || "");
+      setCategoryValue(template.category || "");
+      renderIngredientRows(getRecipeIngredients(template));
+      showToast("模板已填入，可以继续修改后保存。");
+    }
+
+    function handleCupSizeChange() {
+      const isCustom = cupSizeSelect.value === "custom";
+      cupSizeCustom.hidden = !isCustom;
+      cupSizeCustom.required = isCustom;
+      if (!isCustom) cupSizeCustom.value = "";
+    }
+
+    function getCupSizeValue() {
+      return cupSizeSelect.value === "custom" ? cupSizeCustom.value.trim() : cupSizeSelect.value;
+    }
+
+    function handleCategoryChange() {
+      const isCustom = categorySelect.value === "custom";
+      categoryCustom.hidden = !isCustom;
+      categoryCustom.required = isCustom;
+      if (!isCustom) categoryCustom.value = "";
+    }
+
+    function getCategoryValue() {
+      return categorySelect.value === "custom" ? categoryCustom.value.trim() : categorySelect.value;
+    }
+
+    function setCupSizeValue(value) {
+      const preset = ["350ml", "500ml", "700ml", "1000ml"];
+      if (preset.includes(value)) {
+        cupSizeSelect.value = value;
+        cupSizeCustom.value = "";
+      } else if (value) {
+        cupSizeSelect.value = "custom";
+        cupSizeCustom.value = value;
+      } else {
+        cupSizeSelect.value = "";
+        cupSizeCustom.value = "";
+      }
+      handleCupSizeChange();
+    }
+
+    function setCategoryValue(value) {
+      if (CATEGORY_OPTIONS.includes(value)) {
+        categorySelect.value = value;
+        categoryCustom.value = "";
+      } else if (value) {
+        categorySelect.value = "custom";
+        categoryCustom.value = value;
+      } else {
+        categorySelect.value = "";
+        categoryCustom.value = "";
+      }
+      handleCategoryChange();
+    }
+
+    function getFilteredRecords() {
+      const keyword = searchInput.value.trim().toLowerCase();
+      const category = filterCategory.value;
+      const cupSize = filterCupSize.value;
+      const rating = filterRating.value;
+      const reuse = filterReuse.value;
+      const failureReason = filterFailureReason.value;
+
+      return records.filter((record) => {
+        const nameMatched = !keyword || record.drinkName.toLowerCase().includes(keyword);
+        const categoryMatched = !category || record.category === category;
+        const cupMatched = !cupSize || record.cupSize === cupSize;
+        const ratingMatched = !rating || String(record.rating) === rating;
+        const reuseMatched = !reuse || record.reuseStatus === reuse;
+        const failureMatched = !failureReason ||
+          (failureReason === "unset" && !record.failureReason) ||
+          record.failureReason === failureReason;
+        return nameMatched && categoryMatched && cupMatched && ratingMatched && reuseMatched && failureMatched;
+      }).sort((a, b) => {
+        if (Boolean(a.finalVersion) !== Boolean(b.finalVersion)) return a.finalVersion ? -1 : 1;
+        return String(b.date || "").localeCompare(String(a.date || ""));
+      });
+    }
+
+    function render() {
+      updateFilterOptions();
+      const filtered = getFilteredRecords();
+      totalCount.textContent = records.length;
+      shownCount.textContent = filtered.length;
+      backupTime.textContent = formatBackupTime(localStorage.getItem(BACKUP_TIME_KEY));
+      emptyState.hidden = filtered.length > 0;
+      recordsEl.innerHTML = filtered.map(recordTemplate).join("");
+    }
+
+    function updateFilterOptions() {
+      fillSelect(filterCategory, "全部分类", categoryFilterValues(), filterCategory.value);
+      fillSelect(filterCupSize, "全部杯型", uniqueValues("cupSize"), filterCupSize.value);
+    }
+
+    function categoryFilterValues() {
+      const oldValues = uniqueValues("category").filter((value) => !CATEGORY_OPTIONS.includes(value));
+      return CATEGORY_OPTIONS.concat(oldValues);
+    }
+
+    function uniqueValues(key) {
+      return [...new Set(records.map((record) => record[key]).filter(Boolean))]
+        .sort((a, b) => String(a).localeCompare(String(b), "zh-CN"));
+    }
+
+    function fillSelect(select, firstText, values, currentValue) {
+      const options = [`<option value="">${escapeHtml(firstText)}</option>`]
+        .concat(values.map((value) => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`));
+      select.innerHTML = options.join("");
+      select.value = values.includes(currentValue) ? currentValue : "";
+    }
+
+    function recordTemplate(record) {
+      const profit = grossProfit(record);
+      const reuseClass = record.reuseStatus === "推荐" ? "ok" : record.reuseStatus === "待测试" ? "warn" : "";
+      return `
+        <article class="record-card ${record.finalVersion ? "final-card" : ""}">
+          <div class="record-head">
+            <div class="record-title">
+              <div class="drink-name">${escapeHtml(record.drinkName || "未命名饮品")}</div>
+              <div class="meta">${escapeHtml(record.date || "")} · ${escapeHtml(record.cupSize || "杯型未设置")} · ${escapeHtml(record.category || "分类未设置")}</div>
+            </div>
+            <div class="actions">
+              <button class="btn small" type="button" onclick="editRecord('${record.id}')">编辑</button>
+              <button class="btn danger small" type="button" onclick="deleteRecord('${record.id}')">删除</button>
+              <button class="btn small" type="button" onclick="copyRecipeText('${record.id}')">一键复制配方</button>
+              <button class="btn small" type="button" onclick="openSopCard('${record.id}')">生成 SOP 卡</button>
+              <button class="btn small" type="button" onclick="copyToCupSize('${record.id}', '500ml')">复制为 500ml</button>
+              <button class="btn small" type="button" onclick="copyToCupSize('${record.id}', '700ml')">复制为 700ml</button>
+              <button class="btn small" type="button" onclick="markFinal('${record.id}')">标记为最终版</button>
+            </div>
+          </div>
+          <div class="tags">
+            <span class="tag">${escapeHtml(stars(record.rating))}</span>
+            <span class="tag ${reuseClass}">${escapeHtml(record.reuseStatus || "待测试")}</span>
+            ${record.finalVersion ? '<span class="tag ok">最终版</span>' : ""}
+            ${record.failureReason ? `<span class="tag warn">失败原因：${escapeHtml(record.failureReason)}</span>` : ""}
+          </div>
+          <div class="record-grid">
+            ${kv("单杯成本", money(record.cost))}
+            ${kv("建议售价", money(record.price))}
+            ${kv("毛利估算", profit)}
+            ${kv("主要材料摘要", ingredientSummary(record))}
+            ${kv("关键参数", keyParams(record))}
+            ${kv("操作方式", record.method)}
+          </div>
+          ${record.steps ? `<p class="note"><strong>操作步骤：</strong>${escapeHtml(record.steps)}</p>` : ""}
+          ${record.notes ? `<p class="note"><strong>备注：</strong>${escapeHtml(record.notes)}</p>` : ""}
+        </article>
+      `;
+    }
+
+    function kv(label, value) {
+      return `
+        <div class="kv">
+          <span>${escapeHtml(label)}</span>
+          <strong>${escapeHtml(value || "-")}</strong>
+        </div>
+      `;
+    }
+
+    function ingredientSummary(record) {
+      const rows = getRecipeIngredients(record).slice(0, 5).map((item) => {
+        return `${item.name || "未命名"} ${ingredientUsage(item)}`.trim();
+      });
+      return rows.join("；") || "-";
+    }
+
+    function keyParams(record) {
+      const ingredients = getRecipeIngredients(record);
+      const ice = ingredients.find((item) => item.name.includes("冰"));
+      const water = ingredients.find((item) => item.name.includes("水"));
+      return [
+        ice ? `冰 ${ingredientUsage(ice)}` : "",
+        water ? `水 ${ingredientUsage(water)}` : "",
+        record.method || ""
+      ].filter(Boolean).join("；") || "-";
+    }
+
+    function stars(value) {
+      return "★".repeat(Number(value || 0)) || "未评分";
+    }
+
+    function grossProfit(record) {
+      const price = Number(record.price);
+      const cost = Number(record.cost);
+      if (!Number.isFinite(price) || !Number.isFinite(cost) || price <= 0) return "-";
+      const profit = price - cost;
+      const margin = profit / price * 100;
+      return `${money(profit)} / ${margin.toFixed(1)}%`;
+    }
+
+    function money(value) {
+      if (value === "" || value == null) return "-";
+      const number = Number(value);
+      return Number.isFinite(number) ? `¥${number.toFixed(2)}` : "-";
+    }
+
+    function deleteRecord(id) {
+      const record = records.find((item) => item.id === id);
+      if (!record) return;
+      const ok = confirm(`删除「${record.drinkName}」这条配方？`);
+      if (!ok) return;
+      const nextRecords = records.filter((item) => item.id !== id);
+      if (!saveRecords(nextRecords)) return;
+      if (editingId === id) resetForm();
+      render();
+      showToast("配方已删除并自动保存。");
+    }
+
+    function deleteAllRecords() {
+      if (!records.length) {
+        showToast("当前没有记录可删除。");
+        return;
+      }
+      const ok = confirm("确定删除全部记录？建议先导出 JSON 备份。");
+      if (!ok) return;
+      if (!saveRecords([])) return;
+      resetForm();
+      render();
+      showToast("全部记录已删除并自动保存。");
+    }
+
+    function copyRecipeText(id) {
+      const record = records.find((item) => item.id === id);
+      if (!record) return;
+      copyText(recipeText(record), "配方文字已复制。");
+    }
+
+    function copyToCupSize(id, targetCupSize) {
+      const record = records.find((item) => item.id === id);
+      if (!record) return;
+      const sourceSize = parseCupMl(record.cupSize);
+      const targetSize = parseCupMl(targetCupSize);
+      if (!sourceSize || !targetSize) {
+        showToast("无法识别原杯型，不能自动换算。");
+        return;
+      }
+      const ratio = targetSize / sourceSize;
+      const copy = {
+        ...record,
+        id: createId(),
+        createdAt: new Date().toISOString(),
+        date: today(),
+        drinkName: `${baseDrinkName(record.drinkName)} ${targetCupSize} 版本`,
+        cupSize: targetCupSize,
+        cupSizeCustom: "",
+        finalVersion: false,
+        ingredients: scaleIngredients(getRecipeIngredients(record), ratio),
+        notes: [record.notes, `按 ${targetCupSize} 自动换算，比例 ${ratio.toFixed(2)}。`].filter(Boolean).join("\n")
+      };
+      if (!saveRecords([normalizeRecord(copy), ...records])) return;
+      render();
+      showToast(`已复制为 ${targetCupSize}，用量已按比例换算。`);
+    }
+
+    function markFinal(id) {
+      const nextRecords = records.map((record) => record.id === id ? { ...record, finalVersion: true, reuseStatus: "推荐" } : record);
+      if (!saveRecords(nextRecords)) return;
+      render();
+      showToast("已标记为最终版。");
+    }
+
+    function baseDrinkName(name) {
+      return String(name || "未命名饮品").replace(/\s*(350ml|500ml|700ml|1000ml)\s*版本$/, "").trim();
+    }
+
+    function parseCupMl(value) {
+      const match = String(value || "").match(/(\d+(?:\.\d+)?)\s*ml/i);
+      return match ? Number(match[1]) : 0;
+    }
+
+    function scaleNumber(value, ratio) {
+      if (value === "" || value == null) return "";
+      const number = Number(value);
+      if (!Number.isFinite(number)) return "";
+      const scaled = number * ratio;
+      return Number.isInteger(scaled) ? String(scaled) : scaled.toFixed(1).replace(/\.0$/, "");
+    }
+
+    function openSopCard(id) {
+      const record = records.find((item) => item.id === id);
+      if (!record) return;
+      currentSopRecord = normalizeRecord(record);
+      sopCard.innerHTML = sopCardTemplate(currentSopRecord);
+      sopModal.classList.add("show");
+      sopModal.setAttribute("aria-hidden", "false");
+    }
+
+    function closeSopCard() {
+      sopModal.classList.remove("show");
+      sopModal.setAttribute("aria-hidden", "true");
+      currentSopRecord = null;
+    }
+
+    function sopCardTemplate(record) {
+      return `
+        <div class="sop-header">
+          <div>
+            <h2 class="sop-title">${escapeHtml(record.drinkName || "饮品 SOP")}</h2>
+            <div class="sop-subtitle">${escapeHtml(record.cupSize || "杯型未设置")} · ${escapeHtml(record.category || "分类未设置")} · ${escapeHtml(record.date || "日期未设置")}</div>
+          </div>
+          <div class="sop-badge">${escapeHtml(record.finalVersion ? "最终版" : record.reuseStatus || "待测试")}</div>
+        </div>
+        <div class="sop-section">
+          <h3>材料清单</h3>
+          <table class="sop-table">
+            <thead>
+              <tr><th>材料</th><th>用量</th><th>备注</th></tr>
+            </thead>
+            <tbody>
+              ${ingredientRows(record).map((row) => `<tr><td>${escapeHtml(row[0])}</td><td>${escapeHtml(row[1])}</td><td>${escapeHtml(row[2])}</td></tr>`).join("")}
+            </tbody>
+          </table>
+        </div>
+        <div class="sop-section">
+          <h3>操作步骤</h3>
+          <div class="sop-note">${escapeHtml(record.steps || "未设置")}</div>
+        </div>
+        <div class="sop-section">
+          <h3>出品标准</h3>
+          <div class="sop-note">${escapeHtml(outputStandard(record))}</div>
+        </div>
+        <div class="sop-section">
+          <h3>注意事项</h3>
+          <div class="sop-note">${escapeHtml(record.notes || record.failureReason || "未设置")}</div>
+        </div>
+        <div class="sop-section">
+          <h3>成本和售价</h3>
+          <table class="sop-table">
+            <tbody>
+              <tr><th>单杯成本</th><td>${escapeHtml(money(record.cost))}</td></tr>
+              <tr><th>建议售价</th><td>${escapeHtml(money(record.price))}</td></tr>
+              <tr><th>毛利估算</th><td>${escapeHtml(grossProfit(record))}</td></tr>
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function ingredientRows(record) {
+      const rows = getRecipeIngredients(record).map((item) => [
+        item.name || "未命名材料",
+        ingredientUsage(item),
+        item.note || "-"
+      ]);
+      return rows.length ? rows : [["未设置", "-", "-"]];
+    }
+
+    function getRecipeIngredients(record) {
+      const source = Array.isArray(record?.ingredients) && record.ingredients.length
+        ? record.ingredients
+        : legacyIngredientsFromRecord(record || {});
+      return normalizeIngredients(source);
+    }
+
+    function normalizeIngredients(ingredients) {
+      return (Array.isArray(ingredients) ? ingredients : [])
+        .map(normalizeIngredient)
+        .filter(hasIngredientContent);
+    }
+
+    function normalizeIngredient(item = {}) {
+      const unit = UNIT_OPTIONS.includes(item.unit) ? item.unit : (item.unit ? "自定义" : "ml");
+      const unitCustom = item.unit === "自定义"
+        ? String(item.unitCustom || "").trim()
+        : (!UNIT_OPTIONS.includes(item.unit) && item.unit ? String(item.unit).trim() : String(item.unitCustom || "").trim());
+      return {
+        name: String(item.name || "").trim(),
+        amount: String(item.amount ?? "").trim(),
+        unit,
+        unitCustom,
+        note: String(item.note || "").trim()
+      };
+    }
+
+    function emptyIngredient() {
+      return { name: "", amount: "", unit: "ml", unitCustom: "", note: "" };
+    }
+
+    function hasIngredientContent(item) {
+      return Boolean(item.name || item.amount || item.note || item.unitCustom);
+    }
+
+    function ingredientUsage(item) {
+      const ingredient = normalizeIngredient(item);
+      const unitText = ingredient.unit === "自定义" ? ingredient.unitCustom : ingredient.unit;
+      if (!ingredient.amount && !unitText) return "-";
+      if (!ingredient.amount) return unitText || "-";
+      return unitText ? `${ingredient.amount} ${unitText}` : ingredient.amount;
+    }
+
+    function ingredientsToText(ingredients) {
+      return normalizeIngredients(ingredients)
+        .map((item) => [item.name || "未命名材料", ingredientUsage(item), item.note].filter(Boolean).join(" | "))
+        .join("\n");
+    }
+
+    function legacyIngredientsFromRecord(record) {
+      const legacyRows = [
+        { name: record.teaBase || "茶底", amount: record.teaMl, unit: "ml", note: "茶汤", defaultName: "茶底" },
+        { name: record.milkBase || "奶 / 奶基底", amount: record.milkMl, unit: "ml", note: "奶基底", defaultName: "奶 / 奶基底" },
+        { name: record.syrupName || "糖浆", amount: record.syrupMl, unit: "ml", note: "甜度", defaultName: "糖浆" },
+        { name: record.jamName || "果酱 / 果泥", amount: record.jamG, unit: "g", note: "风味", defaultName: "果酱 / 果泥" },
+        { name: record.toppingName || "小料", amount: record.toppingG, unit: "g", note: "加料", defaultName: "小料" },
+        { name: "冰块", amount: record.iceG, unit: "g", note: "温度和口感", defaultName: "冰块" },
+        { name: "热水 / 冷水", amount: record.waterMl, unit: "ml", note: "补足杯量", defaultName: "热水 / 冷水" }
+      ];
+      return legacyRows
+        .filter((item) => item.amount || (item.name && item.name !== item.defaultName))
+        .map(({ defaultName, ...item }) => item);
+    }
+
+    function scaleIngredients(ingredients, ratio) {
+      return normalizeIngredients(ingredients).map((item) => {
+        const unitText = item.unit === "自定义" ? item.unitCustom : item.unit;
+        const number = Number(item.amount);
+        if (SCALABLE_UNITS.includes(unitText) && Number.isFinite(number)) {
+          return { ...item, amount: scaleNumber(item.amount, ratio) };
+        }
+        return {
+          ...item,
+          note: appendManualCheck(item.note)
+        };
+      });
+    }
+
+    function appendManualCheck(note) {
+      const text = String(note || "").trim();
+      return text.includes("需人工确认") ? text : [text, "需人工确认"].filter(Boolean).join("；");
+    }
+
+    function refreshIngredientRowButtons() {
+      const rows = [...ingredientRowsEl.querySelectorAll(".ingredient-row")];
+      rows.forEach((row, index) => {
+        row.dataset.index = String(index);
+        const up = row.querySelector('[data-ingredient-action="up"]');
+        const down = row.querySelector('[data-ingredient-action="down"]');
+        const del = row.querySelector('[data-ingredient-action="delete"]');
+        if (up) up.disabled = index === 0;
+        if (down) down.disabled = index === rows.length - 1;
+        if (del) del.disabled = rows.length === 1 && !hasIngredientContent(readIngredientRows({ keepEmpty: true })[0] || {});
+      });
+    }
+
+    function outputStandard(record) {
+      return [
+        `杯型：${record.cupSize || "未设置"}`,
+        `操作方式：${record.method || "未设置"}`,
+        `出品评分：${record.rating ? `${record.rating} 星` : "未设置"}`,
+        `复用状态：${record.reuseStatus || "未设置"}`,
+        record.failureReason ? `待规避问题：${record.failureReason}` : ""
+      ].filter(Boolean).join("\n");
+    }
+
+    function copySopText() {
+      if (!currentSopRecord) return;
+      copyText(sopText(currentSopRecord), "SOP 文本已复制。");
+    }
+
+    function recipeText(record) {
+      return [
+        `${record.drinkName || "未命名饮品"}（${record.cupSize || "杯型未设置"}）`,
+        `分类：${record.category || "未设置"}`,
+        `评分：${record.rating || "未设置"} 星`,
+        `复用状态：${record.reuseStatus || "未设置"}`,
+        "材料：",
+        ...ingredientRows(record).map((row) => `- ${row[0]}：${row[1]}`),
+        `操作方式：${record.method || "未设置"}`,
+        `操作步骤：${record.steps || "未设置"}`,
+        `备注：${record.notes || "无"}`,
+        `成本 / 售价：${money(record.cost)} / ${money(record.price)}`
+      ].join("\n");
+    }
+
+    function sopText(record) {
+      return [
+        "饮品 SOP 卡",
+        recipeText(record),
+        `出品标准：\n${outputStandard(record)}`,
+        `注意事项：${record.notes || record.failureReason || "未设置"}`,
+        `毛利估算：${grossProfit(record)}`
+      ].join("\n\n");
+    }
+
+    async function saveSopImage() {
+      if (!currentSopRecord) return;
+      const filename = `${safeFilePart(currentSopRecord.drinkName || "饮品SOP")}_${safeFilePart(currentSopRecord.cupSize || "杯型")}_SOP.png`;
+      let exportWrapper = null;
+      let exportHeight = 0;
+      try {
+        exportWrapper = await createSopExportWrapper(currentSopRecord);
+        exportHeight = Math.ceil(exportWrapper.scrollHeight);
+        const canvas = await renderSopExportNodeToCanvas(exportWrapper);
+        downloadCanvasPng(canvas, filename);
+        showToast("SOP 图片已保存。");
+        return;
+      } catch (error) {
+      } finally {
+        if (exportWrapper) exportWrapper.remove();
+      }
+
+      try {
+        const fallbackCanvas = drawSopExportCanvas(currentSopRecord, exportHeight);
+        downloadCanvasPng(fallbackCanvas, filename);
+        showToast("SOP 图片已保存。");
+      } catch (error) {
+        showToast("SOP 图片生成失败，请稍后重试。");
+      }
+    }
+
+    function downloadCanvasPng(canvas, filename) {
+      const link = document.createElement("a");
+      link.href = canvas.toDataURL("image/png");
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    }
+
+    async function createSopExportWrapper(record) {
+      const width = 900;
+      const container = document.createElement("div");
+      container.style.cssText = [
+        "position: fixed",
+        "left: -99999px",
+        "top: 0",
+        `width: ${width}px`,
+        "height: auto",
+        "max-height: none",
+        "overflow: visible",
+        "padding: 0",
+        "margin: 0",
+        "box-sizing: border-box",
+        "z-index: -1",
+        "pointer-events: none",
+        "background: #ffffff"
+      ].join(";");
+      container.innerHTML = sopExportTemplate(record);
+      document.body.appendChild(container);
+      await waitForExportLayout();
+      return container;
+    }
+
+    async function waitForExportLayout() {
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    }
+
+    async function renderSopExportNodeToCanvas(exportWrapper) {
+      const fullWidth = Math.ceil(exportWrapper.scrollWidth);
+      const fullHeight = Math.ceil(exportWrapper.scrollHeight);
+      if (!fullWidth || !fullHeight) throw new Error("SOP export node size is empty");
+      if (typeof window.html2canvas !== "function") throw new Error("html2canvas is not available");
+      return window.html2canvas(exportWrapper, {
+        scale: 2,
+        useCORS: true,
+        allowTaint: true,
+        backgroundColor: "#ffffff",
+        width: fullWidth,
+        height: fullHeight,
+        windowWidth: fullWidth,
+        windowHeight: fullHeight,
+        scrollX: 0,
+        scrollY: 0
+      });
+    }
+
+    function sopExportTemplate(record) {
+      const tableRows = ingredientRows(record)
+        .map((row) => `
+          <tr>
+            <td style="border:1px solid #d8dee2;padding:10px 12px;">${escapeHtml(row[0])}</td>
+            <td style="border:1px solid #d8dee2;padding:10px 12px;">${escapeHtml(row[1])}</td>
+            <td style="border:1px solid #d8dee2;padding:10px 12px;">${escapeHtml(row[2])}</td>
+          </tr>
+        `).join("");
+      return `
+        <section style="width:900px;height:auto;max-height:none;overflow:visible;background:#fff;color:#1d2529;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Microsoft YaHei',sans-serif;padding:48px 48px 80px;box-sizing:border-box;">
+          <header style="display:flex;justify-content:space-between;gap:18px;border-bottom:2px solid #1d2529;padding-bottom:18px;margin-bottom:22px;">
+            <div>
+              <h1 style="margin:0;font-size:34px;line-height:1.15;font-weight:800;">${escapeHtml(record.drinkName || "饮品 SOP")}</h1>
+              <div style="margin-top:8px;color:#66737a;font-size:18px;">${escapeHtml(record.cupSize || "杯型未设置")} · ${escapeHtml(record.category || "分类未设置")} · ${escapeHtml(record.date || "日期未设置")}</div>
+            </div>
+            <div style="align-self:flex-start;border-radius:999px;background:#e8f5ed;color:#207448;padding:7px 14px;font-size:16px;font-weight:800;white-space:nowrap;">${escapeHtml(record.finalVersion ? "最终版" : record.reuseStatus || "待测试")}</div>
+          </header>
+
+          ${sopExportSection("材料清单", `
+            <table style="width:100%;border-collapse:collapse;font-size:16px;">
+              <thead>
+                <tr>
+                  <th style="border:1px solid #d8dee2;background:#f8fafb;color:#334148;padding:10px 12px;text-align:left;">材料</th>
+                  <th style="border:1px solid #d8dee2;background:#f8fafb;color:#334148;padding:10px 12px;text-align:left;">用量</th>
+                  <th style="border:1px solid #d8dee2;background:#f8fafb;color:#334148;padding:10px 12px;text-align:left;">备注</th>
+                </tr>
+              </thead>
+              <tbody>${tableRows}</tbody>
+            </table>
+          `)}
+          ${sopExportSection("操作步骤", sopExportNote(record.steps || "未设置"))}
+          ${sopExportSection("出品标准", sopExportNote(outputStandard(record)))}
+          ${sopExportSection("注意事项", sopExportNote(record.notes || record.failureReason || "未设置"))}
+          ${sopExportSection("成本和售价", `
+            <table style="width:100%;border-collapse:collapse;font-size:16px;">
+              <tbody>
+                <tr><th style="width:34%;border:1px solid #d8dee2;background:#f8fafb;padding:10px 12px;text-align:left;">单杯成本</th><td style="border:1px solid #d8dee2;padding:10px 12px;">${escapeHtml(money(record.cost))}</td></tr>
+                <tr><th style="border:1px solid #d8dee2;background:#f8fafb;padding:10px 12px;text-align:left;">建议售价</th><td style="border:1px solid #d8dee2;padding:10px 12px;">${escapeHtml(money(record.price))}</td></tr>
+                <tr><th style="border:1px solid #d8dee2;background:#f8fafb;padding:10px 12px;text-align:left;">毛利估算</th><td style="border:1px solid #d8dee2;padding:10px 12px;">${escapeHtml(grossProfit(record))}</td></tr>
+              </tbody>
+            </table>
+          `)}
+        </section>
+      `;
+    }
+
+    function sopExportSection(title, content) {
+      return `
+        <section style="margin-top:20px;">
+          <h2 style="margin:0 0 10px;font-size:20px;line-height:1.25;color:#1d2529;">${escapeHtml(title)}</h2>
+          ${content}
+        </section>
+      `;
+    }
+
+    function sopExportNote(text) {
+      return `<div style="border:1px solid #d8dee2;border-radius:8px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:17px;line-height:1.65;background:#fff;">${escapeHtml(text || "未设置")}</div>`;
+    }
+
+    function drawSopExportCanvas(record, minHeight = 0) {
+      const scale = 2;
+      const width = 900;
+      const contentWidth = 804;
+      const rows = ingredientRows(record);
+      const sectionFont = "700 20px Microsoft YaHei, sans-serif";
+      const bodyFont = "400 18px Microsoft YaHei, sans-serif";
+      const smallFont = "400 16px Microsoft YaHei, sans-serif";
+      const measurer = document.createElement("canvas").getContext("2d");
+      measurer.font = bodyFont;
+      const stepLines = wrapTextForCanvas(measurer, record.steps || "未设置", contentWidth - 28);
+      const standardLines = wrapTextForCanvas(measurer, outputStandard(record), contentWidth - 28);
+      const noteLines = wrapTextForCanvas(measurer, record.notes || record.failureReason || "未设置", contentWidth - 28);
+      const height = Math.max(calculateSopCanvasHeight(rows.length, stepLines.length, standardLines.length, noteLines.length), minHeight + 80);
+      const canvas = document.createElement("canvas");
+      canvas.width = width * scale;
+      canvas.height = height * scale;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(scale, scale);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.fillStyle = "#1d2529";
+      ctx.font = "700 34px Microsoft YaHei, sans-serif";
+      ctx.fillText(record.drinkName || "饮品 SOP", 48, 72);
+      ctx.font = "400 18px Microsoft YaHei, sans-serif";
+      ctx.fillStyle = "#66737a";
+      ctx.fillText(`${record.cupSize || "杯型未设置"} · ${record.category || "分类未设置"} · ${record.date || "日期未设置"}`, 48, 104);
+      drawPillOnCanvas(ctx, record.finalVersion ? "最终版" : (record.reuseStatus || "待测试"), 700, 48);
+      ctx.strokeStyle = "#1d2529";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(48, 132);
+      ctx.lineTo(852, 132);
+      ctx.stroke();
+
+      let y = 172;
+      y = drawCanvasTable(ctx, "材料清单", ["材料", "用量", "备注"], rows, y, sectionFont, smallFont);
+      y = drawCanvasTextBlock(ctx, "操作步骤", stepLines, y + 18, sectionFont, bodyFont);
+      y = drawCanvasTextBlock(ctx, "出品标准", standardLines, y + 18, sectionFont, bodyFont);
+      y = drawCanvasTextBlock(ctx, "注意事项", noteLines, y + 18, sectionFont, bodyFont);
+      y = drawCanvasTable(ctx, "成本和售价", ["项目", "金额", "说明"], [
+        ["单杯成本", money(record.cost), ""],
+        ["建议售价", money(record.price), ""],
+        ["毛利估算", grossProfit(record), ""]
+      ], y + 18, sectionFont, smallFont);
+      return canvas;
+    }
+
+    function calculateSopCanvasHeight(rowCount, stepLineCount, standardLineCount, noteLineCount) {
+      const headerHeight = 172;
+      const ingredientTableHeight = 18 + 42 + rowCount * 42 + 8;
+      const stepHeight = 18 + Math.max(58, stepLineCount * 28 + 20) + 8;
+      const standardHeight = 18 + Math.max(58, standardLineCount * 28 + 20) + 8;
+      const noteHeight = 18 + Math.max(58, noteLineCount * 28 + 20) + 8;
+      const costTableHeight = 18 + 42 + 3 * 42 + 8;
+      const sectionGaps = 18 * 4;
+      const bottomPadding = 96;
+      return Math.max(980, headerHeight + ingredientTableHeight + stepHeight + standardHeight + noteHeight + costTableHeight + sectionGaps + bottomPadding);
+    }
+
+    function drawCanvasTable(ctx, title, headers, rows, y, sectionFont, cellFont) {
+      ctx.fillStyle = "#1d2529";
+      ctx.font = sectionFont;
+      ctx.fillText(title, 48, y);
+      y += 18;
+      const x = 48;
+      const widths = [300, 210, 294];
+      const rowHeight = 42;
+      drawCanvasTableRow(ctx, x, y, widths, rowHeight, headers, true, cellFont);
+      y += rowHeight;
+      rows.forEach((row) => {
+        drawCanvasTableRow(ctx, x, y, widths, rowHeight, row, false, cellFont);
+        y += rowHeight;
+      });
+      return y + 8;
+    }
+
+    function drawCanvasTableRow(ctx, x, y, widths, height, cells, isHead, cellFont) {
+      let cursorX = x;
+      widths.forEach((width, index) => {
+        ctx.fillStyle = isHead ? "#f8fafb" : "#ffffff";
+        ctx.strokeStyle = "#d8dee2";
+        ctx.lineWidth = 1;
+        ctx.fillRect(cursorX, y, width, height);
+        ctx.strokeRect(cursorX, y, width, height);
+        ctx.fillStyle = isHead ? "#334148" : "#1d2529";
+        ctx.font = `${isHead ? "700" : "400"} ${cellFont.replace(/^\\d+\\s+/, "")}`;
+        const text = String(cells[index] || "-");
+        const lines = wrapTextForCanvas(ctx, text, width - 20).slice(0, 1);
+        ctx.fillText(lines[0] || "-", cursorX + 10, y + 26);
+        cursorX += width;
+      });
+    }
+
+    function drawCanvasTextBlock(ctx, title, lines, y, sectionFont, bodyFont) {
+      ctx.fillStyle = "#1d2529";
+      ctx.font = sectionFont;
+      ctx.fillText(title, 48, y);
+      y += 18;
+      const boxHeight = Math.max(58, lines.length * 28 + 20);
+      ctx.fillStyle = "#ffffff";
+      ctx.strokeStyle = "#d8dee2";
+      ctx.strokeRect(48, y, 804, boxHeight);
+      ctx.fillStyle = "#1d2529";
+      ctx.font = bodyFont;
+      lines.forEach((line, index) => ctx.fillText(line, 62, y + 32 + index * 28));
+      return y + boxHeight + 8;
+    }
+
+    function drawPillOnCanvas(ctx, text, x, y) {
+      ctx.fillStyle = "#e8f5ed";
+      roundedCanvasRect(ctx, x, y, 128, 34, 17);
+      ctx.fill();
+      ctx.fillStyle = "#207448";
+      ctx.font = "700 16px Microsoft YaHei, sans-serif";
+      ctx.fillText(text, x + 26, y + 23);
+    }
+
+    function roundedCanvasRect(ctx, x, y, width, height, radius) {
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + width - radius, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+      ctx.lineTo(x + width, y + height - radius);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      ctx.lineTo(x + radius, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
+    function wrapTextForCanvas(ctx, text, maxWidth) {
+      return String(text || "")
+        .split("\n")
+        .flatMap((paragraph) => {
+          const lines = [];
+          let line = "";
+          for (const char of paragraph || " ") {
+            const nextLine = line + char;
+            if (ctx.measureText(nextLine).width > maxWidth && line) {
+              lines.push(line);
+              line = char;
+            } else {
+              line = nextLine;
+            }
+          }
+          lines.push(line);
+          return lines;
+        });
+    }
+
+    function safeFilePart(value) {
+      return String(value).trim().replace(/[\\/:*?"<>|]/g, "-").replace(/\s+/g, "_") || "未命名";
+    }
+
+    function exportJsonBackup() {
+      const backedUpAt = new Date().toISOString();
+      const backup = {
+        app: "饮品配方记录器",
+        version: BACKUP_VERSION,
+        backedUpAt,
+        records: records.map(normalizeRecord)
+      };
+      downloadTextFile(`饮品配方备份-${today()}.json`, JSON.stringify(backup, null, 2), "application/json;charset=utf-8");
+      localStorage.setItem(BACKUP_TIME_KEY, backedUpAt);
+      render();
+      showToast("JSON 备份已导出。");
+    }
+
+    function importJsonBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || "").replace(/^\uFEFF/, ""));
+          const importedRecords = normalizeBackupRecords(parsed);
+          if (!importedRecords.length) {
+            showToast("备份文件里没有可恢复的配方。");
+            return;
+          }
+          const mode = chooseImportMode(importedRecords.length);
+          if (!mode) return;
+          const result = mode === "overwrite" ? overwriteRecords(importedRecords) : mergeRecords(records, importedRecords);
+          if (!saveRecords(result.records)) return;
+          localStorage.setItem(BACKUP_TIME_KEY, parsed.backedUpAt || new Date().toISOString());
+          resetForm();
+          clearFilters();
+          render();
+          showToast(`导入完成：新增 ${result.added} 条，跳过重复 ${result.skipped} 条。`);
+        } catch (error) {
+          showToast("JSON 备份解析失败，请检查文件格式。");
+        } finally {
+          importJsonInput.value = "";
+        }
+      };
+      reader.readAsText(file, "utf-8");
+    }
+
+    function normalizeBackupRecords(parsed) {
+      const rawRecords = Array.isArray(parsed) ? parsed : parsed.records;
+      if (!Array.isArray(rawRecords)) return [];
+      return rawRecords
+        .filter((record) => record && typeof record === "object")
+        .map(normalizeRecord);
+    }
+
+    function chooseImportMode(importCount) {
+      const message = [
+        `JSON 文件包含 ${importCount} 条配方，当前已有 ${records.length} 条记录。`,
+        "请输入：",
+        "1 = 覆盖现有数据",
+        "2 = 合并导入数据"
+      ].join("\n");
+      const choice = prompt(message, "2");
+      if (choice === null) return "";
+      const normalized = choice.trim();
+      if (normalized === "1" || normalized === "覆盖") {
+        return confirm("覆盖会清空当前记录，确定继续？") ? "overwrite" : "";
+      }
+      if (normalized === "2" || normalized === "合并") return "merge";
+      showToast("已取消导入：请选择 1 覆盖 或 2 合并。");
+      return "";
+    }
+
+    function overwriteRecords(importedRecords) {
+      const deduped = dedupeRecords(importedRecords);
+      return {
+        records: deduped.records,
+        added: deduped.records.length,
+        skipped: deduped.skipped
+      };
+    }
+
+    function mergeRecords(currentRecords, importedRecords) {
+      const current = currentRecords.map(normalizeRecord);
+      const seen = new Set(current.map((record) => record.id));
+      const merged = [...current];
+      let added = 0;
+      let skipped = 0;
+      importedRecords.map(normalizeRecord).forEach((record) => {
+        if (seen.has(record.id)) {
+          skipped += 1;
+          return;
+        }
+        seen.add(record.id);
+        merged.push(record);
+        added += 1;
+      });
+      return { records: merged, added, skipped };
+    }
+
+    function dedupeRecords(inputRecords) {
+      const seen = new Set();
+      const output = [];
+      let skipped = 0;
+      inputRecords.map(normalizeRecord).forEach((record) => {
+        if (seen.has(record.id)) {
+          skipped += 1;
+          return;
+        }
+        seen.add(record.id);
+        output.push(record);
+      });
+      return { records: output, skipped };
+    }
+
+    function exportCsv() {
+      if (!records.length) {
+        showToast("没有可导出的记录。");
+        return;
+      }
+      const rows = records.map((record) => [
+        record.date,
+        record.drinkName,
+        record.cupSize,
+        record.category,
+        ingredientsToText(getRecipeIngredients(record)),
+        record.method,
+        record.steps,
+        record.rating,
+        record.reuseStatus,
+        record.failureReason,
+        record.notes,
+        record.cost,
+        record.price,
+        grossProfit(record),
+        record.finalVersion ? "是" : "否"
+      ]);
+      const csv = [CSV_HEADERS, ...rows].map((row) => row.map(csvEscape).join(",")).join("\r\n");
+      downloadTextFile(`饮品配方记录-${today()}.csv`, csv, "text/csv;charset=utf-8");
+      showToast("CSV 已导出。");
+    }
+
+    function clearFilters() {
+      searchInput.value = "";
+      filterCategory.value = "";
+      filterCupSize.value = "";
+      filterRating.value = "";
+      filterReuse.value = "";
+      filterFailureReason.value = "";
+      render();
+    }
+
+    function normalizeRecord(record) {
+      const normalized = {
+        id: record.id || createStableRecordId(record),
+        createdAt: record.createdAt || new Date().toISOString(),
+        date: record.date || "",
+        drinkName: record.drinkName || "",
+        cupSize: record.cupSize || "",
+        cupSizeCustom: record.cupSizeCustom || "",
+        category: record.category || "",
+        categoryCustom: record.categoryCustom || (!CATEGORY_OPTIONS.includes(record.category) ? record.category || "" : ""),
+        teaBase: record.teaBase || "",
+        teaMl: record.teaMl === "" || record.teaMl == null ? "" : String(record.teaMl).trim(),
+        milkBase: record.milkBase || "",
+        milkMl: record.milkMl === "" || record.milkMl == null ? "" : String(record.milkMl).trim(),
+        syrupName: record.syrupName || "",
+        syrupMl: record.syrupMl === "" || record.syrupMl == null ? "" : String(record.syrupMl).trim(),
+        jamName: record.jamName || "",
+        jamG: record.jamG === "" || record.jamG == null ? "" : String(record.jamG).trim(),
+        toppingName: record.toppingName || "",
+        toppingG: record.toppingG === "" || record.toppingG == null ? "" : String(record.toppingG).trim(),
+        iceG: record.iceG === "" || record.iceG == null ? "" : String(record.iceG).trim(),
+        waterMl: record.waterMl === "" || record.waterMl == null ? "" : String(record.waterMl).trim(),
+        ingredients: getRecipeIngredients(record),
+        method: record.method || "",
+        steps: record.steps || "",
+        rating: String(record.rating || "5"),
+        reuseStatus: record.reuseStatus || "推荐",
+        failureReason: record.failureReason || "",
+        notes: record.notes || "",
+        cost: cleanMoney(record.cost),
+        price: cleanMoney(record.price),
+        finalVersion: Boolean(record.finalVersion)
+      };
+      if (!normalized.cupSize && normalized.cupSizeCustom) normalized.cupSize = normalized.cupSizeCustom;
+      return normalized;
+    }
+
+    function cleanNumber(value) {
+      if (value === "" || value == null) return "";
+      const number = Number(value);
+      return Number.isFinite(number) ? String(value).trim() : "";
+    }
+
+    function cleanMoney(value) {
+      if (value === "" || value == null) return "";
+      const number = Number(value);
+      return Number.isFinite(number) ? String(value).trim() : "";
+    }
+
+    function downloadTextFile(filename, text, type) {
+      const blob = new Blob(["\uFEFF" + text], { type });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function csvEscape(value) {
+      const text = String(value ?? "");
+      if (/[",\r\n]/.test(text)) {
+        return `"${text.replace(/"/g, '""')}"`;
+      }
+      return text;
+    }
+
+    function copyText(text, successMessage) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMessage));
+        return;
+      }
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand("copy");
+      textarea.remove();
+      showToast(successMessage);
+    }
+
+    function setSaveState(text) {
+      saveState.textContent = text;
+    }
+
+    function formatBackupTime(value) {
+      if (!value) return "未备份";
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return "未备份";
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      const hour = String(date.getHours()).padStart(2, "0");
+      const minute = String(date.getMinutes()).padStart(2, "0");
+      return `${month}-${day} ${hour}:${minute}`;
+    }
+
+    function showToast(message) {
+      clearTimeout(toastTimer);
+      toast.textContent = message;
+      toast.classList.add("show");
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+    }
+
+    function today() {
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, "0");
+      const day = String(now.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    function createId() {
+      if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID();
+      return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    }
+
+    function createStableRecordId(record) {
+      const source = [
+        record.date || "",
+        record.drinkName || "",
+        record.cupSize || "",
+        record.category || "",
+        record.steps || ""
+      ].map((value) => String(value).trim()).join("|");
+      return `legacy-${hashString(source)}`;
+    }
+
+    function hashString(text) {
+      let hash = 2166136261;
+      for (let i = 0; i < text.length; i += 1) {
+        hash ^= text.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      return (hash >>> 0).toString(36);
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+  </script>
+</body>
+</html>
